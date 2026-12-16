@@ -155,7 +155,62 @@ pub fn render_occupied_export(
                 .collect();
             write_csv(&OCCUPIED_CSV_DETAILED_HEADERS, &rows)
         }
+        (ExportFormat::Json, _) => {
+            let excluded = crate::reserved::collect_excluded_ports_for(filter);
+            render_occupied_json(scan, detail, filter, all_states, &excluded)
+        }
     }
+}
+
+pub fn render_occupied_json(
+    scan: &ScanResult,
+    detail: DetailLevel,
+    filter: ProtocolFilter,
+    all_states: bool,
+    excluded: &crate::model::ExcludedPorts,
+) -> Result<String, AppError> {
+    let entries = scanner::filter_occupied(scan, filter, all_states);
+    let document = crate::schema::build_document(
+        scan,
+        &crate::schema::DocumentOptions {
+            document_type: "export",
+            snapshot_name: None,
+            scope: "occupied",
+            protocol: filter,
+            detail,
+            all_states,
+            requested_range: None,
+            entries: &entries,
+            free_ranges: None,
+            excluded,
+        },
+    );
+    crate::schema::to_json_pretty(&document)
+}
+
+pub fn render_free_json(
+    scan: &ScanResult,
+    report: &FreePortsReport,
+    detail: DetailLevel,
+    filter: ProtocolFilter,
+    excluded: &crate::model::ExcludedPorts,
+) -> Result<String, AppError> {
+    let document = crate::schema::build_document(
+        scan,
+        &crate::schema::DocumentOptions {
+            document_type: "export",
+            snapshot_name: None,
+            scope: "free",
+            protocol: filter,
+            detail,
+            all_states: false,
+            requested_range: Some(report.requested_range),
+            entries: &[],
+            free_ranges: Some(report),
+            excluded,
+        },
+    );
+    crate::schema::to_json_pretty(&document)
 }
 
 pub fn render_free_export(
@@ -225,6 +280,10 @@ pub fn render_free_export(
                 })
                 .collect();
             write_csv(&FREE_CSV_DETAILED_HEADERS, &rows)
+        }
+        (ExportFormat::Json, _) => {
+            let excluded = crate::reserved::collect_excluded_ports_for(filter);
+            render_free_json(scan, report, detail, filter, &excluded)
         }
     }
 }
@@ -950,6 +1009,11 @@ mod tests {
             container_name: name.to_string(),
             container_id: format!("{name}-0123456789abcdef0123456789abcdef"),
             image: format!("{name}:1.0"),
+            container_status: Some("Up 2 hours".to_string()),
+            container_ip: None,
+            compose_project: None,
+            compose_service: None,
+            compose_working_dir: None,
             host_ip,
             host_port,
             container_port,
@@ -1100,6 +1164,7 @@ mod tests {
                 plain_listener,
                 udp,
             ],
+            interfaces: Vec::new(),
         }
     }
 

@@ -1,0 +1,34 @@
+# PortScope 1.1.0 example profile configuration.
+#
+# Copy this file to %APPDATA%\PortScope\config.toml, or pass it explicitly:
+#   portscope --config config\profiles.example.toml profile list
+#
+# Profiles are inspection shortcuts: they select ports and optional preferences
+# for 'portscope profile NAME'. They never reserve ports and do not modify
+# Windows exclusions, firewall rules, or socket state.
+#
+# Built-in profiles (development, databases, docker, backend, frontend) are
+# always available. A user profile with the same name overrides the built-in
+# definition in memory; PortScope never writes to this file.
+
+# Override the built-in "development" profile with your own ports and view.
+[profiles.development]
+description = "Local web, API, and bundler ports (customized example)"
+ports = [3000, 3001, "4200-4201", 5173, "8000-8081", 8443]
+protocol = "tcp"
+detailed = true
+
+# A custom TCP profile combining API and database ports.
+[profiles.api]
+description = "API stack with local PostgreSQL and Redis"
+ports = ["9000-9010", 5432, 6379]
+protocol = "tcp"
+detailed = false
+
+# A custom UDP profile. Omit "detailed" to default to compact output; omit
+# "protocol" or set it to "both" to inspect TCP and UDP together.
+[profiles.local-udp]
+description = "Local UDP discovery and media ports"
+ports = [53, "5353-5355", 1900]
+protocol = "udp"
+detailed = true

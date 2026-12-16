@@ -1,0 +1,235 @@
+{
+  "schema_version": "1.0",
+  "document_type": "snapshot",
+  "generated_at": "2026-12-16T09:05:00Z",
+  "snapshot_name": "after-demo",
+  "system": {
+    "hostname": "DEV-WORKSTATION",
+    "operating_system": "Windows 11 Pro 25H2 (example)"
+  },
+  "filters": {
+    "scope": "snapshot",
+    "protocol": "both",
+    "detail": "detailed",
+    "all_states": false,
+    "requested_range": null
+  },
+  "docker": {
+    "status": "running",
+    "context": "desktop-linux",
+    "warning": null,
+    "metadata_enriched": true,
+    "inspect_succeeded": true,
+    "containers": [
+      {
+        "id": "1f2e3d4c5b6a798817263544536271809f8e7d6c5b4a39281726354453627180",
+        "name": "shop-web",
+        "image": "nginx:1.27-alpine",
+        "status": "Up 12 minutes",
+        "compose_project": "shop",
+        "compose_service": "frontend",
+        "compose_working_dir": "/srv/shop",
+        "networks": [
+          {
+            "network": "shop_default",
+            "ip_address": "172.18.0.4"
+          }
+        ]
+      },
+      {
+        "id": "2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70819",
+        "name": "shop-api",
+        "image": "shop-api:local",
+        "status": "Up 12 minutes",
+        "compose_project": "shop",
+        "compose_service": "api",
+        "compose_working_dir": "/srv/shop",
+        "networks": [
+          {
+            "network": "shop_default",
+            "ip_address": "172.18.0.5"
+          }
+        ]
+      }
+    ],
+    "mappings": [
+      {
+        "context": "desktop-linux",
+        "container_name": "shop-web",
+        "container_id": "1f2e3d4c5b6a798817263544536271809f8e7d6c5b4a39281726354453627180",
+        "image": "nginx:1.27-alpine",
+        "container_status": "Up 12 minutes",
+        "container_ip": "172.18.0.4",
+        "compose_project": "shop",
+        "compose_service": "frontend",
+        "compose_working_dir": "/srv/shop",
+        "host_ip": "0.0.0.0",
+        "host_port": 8080,
+        "container_port": 80,
+        "protocol": "tcp"
+      }
+    ]
+  },
+  "ports": [
+    {
+      "protocol": "tcp",
+      "address_family": "ipv4",
+      "local_address": "127.0.0.1",
+      "local_scope_id": 0,
+      "local_port": 3000,
+      "remote_address": null,
+      "remote_port": null,
+      "remote_scope_id": 0,
+      "state": "LISTENING",
+      "source": "windows",
+      "interface_scope": "interface",
+      "interface": "Loopback Pseudo-Interface 1",
+      "process": {
+        "pid": 6100,
+        "name": "node.exe",
+        "executable_path": "C:\\srv\\web\\node.exe"
+      },
+      "docker_mappings": []
+    },
+    {
+      "protocol": "tcp",
+      "address_family": "ipv4",
+      "local_address": "0.0.0.0",
+      "local_scope_id": 0,
+      "local_port": 8080,
+      "remote_address": null,
+      "remote_port": null,
+      "remote_scope_id": 0,
+      "state": "LISTENING",
+      "source": "windows",
+      "interface_scope": "wildcard",
+      "interface": null,
+      "process": {
+        "pid": 5200,
+        "name": "python.exe",
+        "executable_path": "C:\\srv\\shop\\web\\python.exe"
+      },
+      "docker_mappings": [
+        {
+          "context": "desktop-linux",
+          "container_name": "shop-web",
+          "container_id": "1f2e3d4c5b6a798817263544536271809f8e7d6c5b4a39281726354453627180",
+          "image": "nginx:1.27-alpine",
+          "container_status": "Up 12 minutes",
+          "container_ip": "172.18.0.4",
+          "compose_project": "shop",
+          "compose_service": "frontend",
+          "compose_working_dir": "/srv/shop",
+          "host_ip": "0.0.0.0",
+          "host_port": 8080,
+          "container_port": 80,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "protocol": "tcp",
+      "address_family": "ipv4",
+      "local_address": "192.168.1.20",
+      "local_scope_id": 0,
+      "local_port": 5432,
+      "remote_address": null,
+      "remote_port": null,
+      "remote_scope_id": 0,
+      "state": "LISTENING",
+      "source": "windows",
+      "interface_scope": "interface",
+      "interface": "Ethernet",
+      "process": {
+        "pid": 6200,
+        "name": "postgres.exe",
+        "executable_path": "C:\\Program Files\\PostgreSQL\\17\\bin\\postgres.exe"
+      },
+      "docker_mappings": []
+    },
+    {
+      "protocol": "udp",
+      "address_family": "ipv4",
+      "local_address": "0.0.0.0",
+      "local_scope_id": 0,
+      "local_port": 5353,
+      "remote_address": null,
+      "remote_port": null,
+      "remote_scope_id": 0,
+      "state": "BOUND",
+      "source": "windows",
+      "interface_scope": "wildcard",
+      "interface": null,
+      "process": {
+        "pid": 2200,
+        "name": "svc.exe",
+        "executable_path": "C:\\Program Files\\Demo\\svc.exe"
+      },
+      "docker_mappings": []
+    }
+  ],
+  "free_ranges": [],
+  "excluded_port_ranges": [
+    {
+      "address_family": "ipv4",
+      "protocol": "tcp",
+      "start": 50000,
+      "end": 50059,
+      "port_count": 60,
+      "administered": true
+    },
+    {
+      "address_family": "ipv4",
+      "protocol": "tcp",
+      "start": 51000,
+      "end": 51009,
+      "port_count": 10,
+      "administered": false
+    },
+    {
+      "address_family": "ipv4",
+      "protocol": "udp",
+      "start": 50000,
+      "end": 50059,
+      "port_count": 60,
+      "administered": false
+    },
+    {
+      "address_family": "ipv6",
+      "protocol": "tcp",
+      "start": 50000,
+      "end": 50059,
+      "port_count": 60,
+      "administered": false
+    }
+  ],
+  "excluded_query_errors": [],
+  "network_interfaces": [
+    {
+      "name": "Loopback Pseudo-Interface 1",
+      "alias": "Software Loopback Interface 1",
+      "index": 1,
+      "status": "up",
+      "is_up": true,
+      "ipv4_addresses": [
+        "127.0.0.1"
+      ],
+      "ipv6_addresses": [
+        "::1"
+      ]
+    },
+    {
+      "name": "Ethernet",
+      "alias": "Intel(R) Ethernet Connection (example)",
+      "index": 12,
+      "status": "up",
+      "is_up": true,
+      "ipv4_addresses": [
+        "192.168.1.20"
+      ],
+      "ipv6_addresses": [
+        "fe80::1"
+      ]
+    }
+  ]
+}

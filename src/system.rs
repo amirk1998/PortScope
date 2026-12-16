@@ -1,4 +1,4 @@
-use chrono::{Local, SecondsFormat};
+use chrono::{DateTime, Local, SecondsFormat, Utc};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SystemInfo {
@@ -19,6 +19,17 @@ impl SystemInfo {
             generated_at_display: now.format("%Y-%m-%d %H:%M:%S %:z").to_string(),
             file_stamp: now.format("%Y%m%d-%H%M%S").to_string(),
         }
+    }
+
+    /// Returns the snapshot timestamp in UTC RFC 3339 form (`...Z`) for JSON documents.
+    pub fn timestamp_utc(&self) -> String {
+        DateTime::parse_from_rfc3339(&self.generated_at)
+            .map(|value| {
+                value
+                    .with_timezone(&Utc)
+                    .to_rfc3339_opts(SecondsFormat::Secs, true)
+            })
+            .unwrap_or_else(|_| self.generated_at.clone())
     }
 }
 

@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0",
+  "document_type": "diff",
+  "before": {
+    "snapshot_name": "before-demo",
+    "generated_at": "2026-12-16T09:00:00Z",
+    "hostname": "DEV-WORKSTATION",
+    "operating_system": "Windows 11 Pro 25H2 (example)",
+    "scope": "snapshot",
+    "protocol": "both",
+    "detail": "detailed",
+    "all_states": false,
+    "requested_range": null,
+    "docker_status": "running",
+    "docker_context": "desktop-linux"
+  },
+  "after": {
+    "snapshot_name": "after-demo",
+    "generated_at": "2026-12-16T09:05:00Z",
+    "hostname": "DEV-WORKSTATION",
+    "operating_system": "Windows 11 Pro 25H2 (example)",
+    "scope": "snapshot",
+    "protocol": "both",
+    "detail": "detailed",
+    "all_states": false,
+    "requested_range": null,
+    "docker_status": "running",
+    "docker_context": "desktop-linux"
+  },
+  "compatible": true,
+  "warnings": [],
+  "newly_occupied": [
+    {
+      "protocol": "tcp",
+      "address_family": "ipv4",
+      "local_address": "127.0.0.1",
+      "local_port": 3000,
+      "states": [
+        "LISTENING"
+      ],
+      "sources": [
+        "windows"
+      ],
+      "processes": [
+        {
+          "pid": 6100,
+          "name": "node.exe",
+          "executable_path": "C:\\srv\\web\\node.exe"
+        }
+      ],
+      "docker_mappings": []
+    }
+  ],
+  "released": [
+    {
+      "protocol": "tcp",
+      "address_family": "ipv4",
+      "local_address": "0.0.0.0",
+      "local_port": 9001,
+      "states": [
+        "PUBLISHED"
+      ],
+      "sources": [
+        "docker"
+      ],
+      "processes": [],
+      "docker_mappings": [
+        {
+          "context": "desktop-linux",
+          "container_name": "shop-api",
+          "container_id": "2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70819",
+          "image": "shop-api:local",
+          "container_status": "Up 5 minutes",
+          "container_ip": "172.18.0.5",
+          "compose_project": "shop",
+          "compose_service": "api",
+          "compose_working_dir": "/srv/shop",
+          "host_ip": "0.0.0.0",
+          "host_port": 9001,
+          "container_port": 3000,
+          "protocol": "tcp"
+        }
+      ]
+    }
+  ],
+  "changed": [
+    {
+      "endpoint": {
+        "protocol": "tcp",
+        "address_family": "ipv4",
+        "local_address": "0.0.0.0",
+        "local_port": 8080
+      },
+      "changes": [
+        {
+          "attribute": "process",
+          "before": "pid 4100 (node.exe) [C:\\srv\\shop\\web\\node.exe]",
+          "after": "pid 5200 (python.exe) [C:\\srv\\shop\\web\\python.exe]"
+        },
+        {
+          "attribute": "docker_metadata",
+          "before": "name=shop-web image=nginx:1.27-alpine container_ip=172.18.0.4 status=Up 5 minutes compose_project=shop compose_service=frontend workdir=/srv/shop context=desktop-linux",
+          "after": "name=shop-web image=nginx:1.27-alpine container_ip=172.18.0.4 status=Up 12 minutes compose_project=shop compose_service=frontend workdir=/srv/shop context=desktop-linux"
+        }
+      ]
+    }
+  ],
+  "excluded_ranges_added": [
+    {
+      "address_family": "ipv4",
+      "protocol": "tcp",
+      "start": 51000,
+      "end": 51009,
+      "port_count": 10,
+      "administered": false
+    }
+  ],
+  "excluded_ranges_removed": [
+    {
+      "address_family": "ipv4",
+      "protocol": "tcp",
+      "start": 5985,
+      "end": 5985,
+      "port_count": 1,
+      "administered": false
+    }
+  ],
+  "summary": {
+    "newly_occupied": 1,
+    "released": 1,
+    "changed": 1,
+    "excluded_added": 1,
+    "excluded_removed": 1,
+    "warnings": 0
+  }
+}

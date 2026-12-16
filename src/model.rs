@@ -24,6 +24,14 @@ impl Protocol {
             Self::Udp => "udp",
         }
     }
+
+    pub fn from_token(text: &str) -> Option<Self> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "tcp" => Some(Self::Tcp),
+            "udp" => Some(Self::Udp),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Protocol {
@@ -46,10 +54,25 @@ impl AddressFamily {
         }
     }
 
+    pub const fn lower(self) -> &'static str {
+        match self {
+            Self::Ipv4 => "ipv4",
+            Self::Ipv6 => "ipv6",
+        }
+    }
+
     pub fn from_ip(ip: IpAddr) -> Self {
         match ip {
             IpAddr::V4(_) => Self::Ipv4,
             IpAddr::V6(_) => Self::Ipv6,
+        }
+    }
+
+    pub fn from_token(text: &str) -> Option<Self> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "ipv4" | "v4" => Some(Self::Ipv4),
+            "ipv6" | "v6" => Some(Self::Ipv6),
+            _ => None,
         }
     }
 }
@@ -153,6 +176,11 @@ pub struct DockerMapping {
     pub container_name: String,
     pub container_id: String,
     pub image: String,
+    pub container_status: Option<String>,
+    pub container_ip: Option<IpAddr>,
+    pub compose_project: Option<String>,
+    pub compose_service: Option<String>,
+    pub compose_working_dir: Option<String>,
     pub host_ip: IpAddr,
     pub host_port: u16,
     pub container_port: u16,
@@ -171,6 +199,195 @@ impl DockerMapping {
 
     pub fn host_endpoint(&self) -> String {
         format_endpoint(self.host_ip, self.host_port, 0)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DockerNetworkEndpoint {
+    pub network: String,
+    pub ip_address: Option<IpAddr>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DockerContainer {
+    pub id: String,
+    pub name: String,
+    pub image: String,
+    pub status: Option<String>,
+    pub compose_project: Option<String>,
+    pub compose_service: Option<String>,
+    pub compose_working_dir: Option<String>,
+    pub networks: Vec<DockerNetworkEndpoint>,
+}
+
+impl DockerContainer {
+    pub fn primary_ip(&self) -> Option<IpAddr> {
+        self.networks
+            .iter()
+            .filter_map(|network| network.ip_address)
+            .find(|ip| ip.is_ipv4())
+            .or_else(|| self.networks.iter().find_map(|network| network.ip_address))
+    }
+
+    pub fn network_names(&self) -> Vec<String> {
+        self.networks
+            .iter()
+            .map(|network| network.network.clone())
+            .collect()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NetworkInterface {
+    pub name: String,
+    pub alias: String,
+    pub index: u32,
+    pub status: String,
+    pub ipv4_addresses: Vec<std::net::Ipv4Addr>,
+    pub ipv6_addresses: Vec<std::net::Ipv6Addr>,
+}
+
+impl NetworkInterface {
+    pub fn is_up(&self) -> bool {
+        self.status.eq_ignore_ascii_case("up")
+    }
+
+    pub fn contains_ip(&self, ip: IpAddr) -> bool {
+        match ip {
+            IpAddr::V4(address) => self.ipv4_addresses.contains(&address),
+            IpAddr::V6(address) => self.ipv6_addresses.contains(&address),
+        }
+    }
+
+    pub fn display_name(&self) -> &str {
+        if !self.name.is_empty() {
+            &self.name
+        } else if !self.alias.is_empty() {
+            &self.alias
+        } else {
+            "unknown"
+        }
+    }
+}
+
+pub fn interface_for_ip(interfaces: &[NetworkInterface], ip: IpAddr) -> Option<&NetworkInterface> {
+    interfaces
+        .iter()
+        .find(|interface| interface.contains_ip(ip))
+}
+
+/// Describes which interface owns a specific local IP. Wildcard addresses are
+/// never attributed to a single interface.
+pub fn interface_scope(interfaces: &[NetworkInterface], ip: IpAddr) -> &'static str {
+    if ip.is_unspecified() {
+        "wildcard"
+    } else if interface_for_ip(interfaces, ip).is_some() {
+        "interface"
+    } else if ip.is_loopback() {
+        "loopback"
+    } else {
+        "unknown"
+    }
+}
+
+pub fn describe_interface(interfaces: &[NetworkInterface], ip: IpAddr) -> String {
+    if ip.is_unspecified() {
+        return "all interfaces (wildcard)".to_string();
+    }
+    if let Some(interface) = interface_for_ip(interfaces, ip) {
+        let alias = interface.alias.as_str().trim();
+        let mut text = format!(
+            "{} (index {}, {})",
+            interface.display_name(),
+            interface.index,
+            interface.status
+        );
+        if !alias.is_empty() && alias != interface.display_name() {
+            text.push_str(" - ");
+            text.push_str(alias);
+        }
+        return text;
+    }
+    if ip.is_loopback() {
+        "loopback (not listed as a unicast address)".to_string()
+    } else {
+        "unknown (no matching interface)".to_string()
+    }
+}
+
+/// Returns the display name of the interface owning `ip`, if one matches.
+pub fn interface_name_for_ip(interfaces: &[NetworkInterface], ip: IpAddr) -> Option<String> {
+    if ip.is_unspecified() {
+        None
+    } else {
+        interface_for_ip(interfaces, ip).map(|interface| interface.display_name().to_string())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExcludedPortRange {
+    pub family: AddressFamily,
+    pub protocol: Protocol,
+    pub start: u16,
+    pub end: u16,
+    pub administered: bool,
+}
+
+impl ExcludedPortRange {
+    pub fn contains(&self, port: u16) -> bool {
+        port >= self.start && port <= self.end
+    }
+
+    pub fn compact(&self) -> String {
+        if self.start == self.end {
+            self.start.to_string()
+        } else {
+            format!("{}-{}", self.start, self.end)
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExcludedQueryError {
+    pub family: AddressFamily,
+    pub protocol: Protocol,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ExcludedPorts {
+    pub ranges: Vec<ExcludedPortRange>,
+    pub errors: Vec<ExcludedQueryError>,
+}
+
+impl ExcludedPorts {
+    pub fn empty() -> Self {
+        Self::default()
+    }
+
+    pub fn ranges_for(&self, family: AddressFamily, protocol: Protocol) -> Vec<&ExcludedPortRange> {
+        self.ranges
+            .iter()
+            .filter(|range| range.family == family && range.protocol == protocol)
+            .collect()
+    }
+
+    pub fn find(
+        &self,
+        family: AddressFamily,
+        protocol: Protocol,
+        port: u16,
+    ) -> Option<&ExcludedPortRange> {
+        self.ranges.iter().find(|range| {
+            range.family == family && range.protocol == protocol && range.contains(port)
+        })
+    }
+
+    pub fn query_error(&self, family: AddressFamily, protocol: Protocol) -> Option<&str> {
+        self.errors
+            .iter()
+            .find(|error| error.family == family && error.protocol == protocol)
+            .map(|error| error.message.as_str())
     }
 }
 
@@ -287,6 +504,9 @@ pub struct DockerSnapshot {
     pub status: DockerStatus,
     pub context: Option<String>,
     pub mappings: Vec<DockerMapping>,
+    pub containers: Vec<DockerContainer>,
+    pub metadata_enriched: bool,
+    pub inspect_succeeded: bool,
     pub warning: Option<String>,
 }
 
@@ -296,6 +516,9 @@ impl DockerSnapshot {
             status: DockerStatus::Disabled,
             context: None,
             mappings: Vec::new(),
+            containers: Vec::new(),
+            metadata_enriched: false,
+            inspect_succeeded: false,
             warning: None,
         }
     }
@@ -305,6 +528,9 @@ impl DockerSnapshot {
             status: DockerStatus::Unavailable,
             context,
             mappings: Vec::new(),
+            containers: Vec::new(),
+            metadata_enriched: false,
+            inspect_succeeded: false,
             warning: Some(warning.into()),
         }
     }
@@ -314,7 +540,29 @@ impl DockerSnapshot {
             status: DockerStatus::Running,
             context,
             mappings,
+            containers: Vec::new(),
+            metadata_enriched: false,
+            inspect_succeeded: false,
             warning: None,
+        }
+    }
+
+    pub fn running_with_metadata(
+        context: Option<String>,
+        mappings: Vec<DockerMapping>,
+        containers: Vec<DockerContainer>,
+        metadata_enriched: bool,
+        inspect_succeeded: bool,
+        warning: Option<String>,
+    ) -> Self {
+        Self {
+            status: DockerStatus::Running,
+            context,
+            mappings,
+            containers,
+            metadata_enriched,
+            inspect_succeeded,
+            warning,
         }
     }
 
@@ -337,6 +585,7 @@ pub struct ScanResult {
     pub system: SystemInfo,
     pub docker: DockerSnapshot,
     pub entries: Vec<PortEntry>,
+    pub interfaces: Vec<NetworkInterface>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

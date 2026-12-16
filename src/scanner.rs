@@ -4,6 +4,7 @@ use std::net::IpAddr;
 use crate::cli::ProtocolFilter;
 use crate::docker;
 use crate::error::AppError;
+use crate::interfaces;
 use crate::model::{
     AddressFamily, DockerMapping, DockerSnapshot, EntrySource, FreePortsReport, FreeSection,
     PortEntry, PortRange, ProcessInfo, Protocol, ScanResult, SocketEntry, SocketState, SystemInfo,
@@ -26,6 +27,18 @@ impl Default for ScanOptions {
 }
 
 pub fn scan(options: &ScanOptions) -> Result<ScanResult, AppError> {
+    let docker = if options.use_docker {
+        docker::collect_docker_snapshot(options.docker_context.as_deref())
+    } else {
+        DockerSnapshot::disabled()
+    };
+    scan_with_docker_snapshot(docker)
+}
+
+/// Performs socket, process, and interface discovery and correlates the result
+/// with an already collected Docker snapshot. Watch mode uses this to poll
+/// sockets without invoking the Docker CLI on every tick.
+pub fn scan_with_docker_snapshot(docker: DockerSnapshot) -> Result<ScanResult, AppError> {
     let sockets = list_windows_sockets()?;
 
     let unique_pids: HashSet<u32> = sockets
@@ -35,19 +48,15 @@ pub fn scan(options: &ScanOptions) -> Result<ScanResult, AppError> {
         .collect();
     let processes = process::resolve_processes(&unique_pids);
 
-    let docker = if options.use_docker {
-        docker::collect_docker_snapshot(options.docker_context.as_deref())
-    } else {
-        DockerSnapshot::disabled()
-    };
-
     let mut entries = correlate(&sockets, &processes, &docker);
     sort_entries(&mut entries);
+    let interfaces = interfaces::collect_interfaces().unwrap_or_default();
 
     Ok(ScanResult {
         system: SystemInfo::collect(),
         docker,
         entries,
+        interfaces,
     })
 }
 
@@ -608,6 +617,11 @@ mod tests {
             container_name: name.to_string(),
             container_id: format!("{name}-id-1234567890"),
             image: "postgres:18.7".to_string(),
+            container_status: None,
+            container_ip: None,
+            compose_project: None,
+            compose_service: None,
+            compose_working_dir: None,
             host_ip,
             host_port,
             container_port,
@@ -977,6 +991,7 @@ mod tests {
                     source: EntrySource::Docker,
                 },
             ],
+            interfaces: vec![],
         };
 
         let overview = filter_occupied(&scan, ProtocolFilter::Both, false);
@@ -1038,6 +1053,7 @@ mod tests {
                     EntrySource::Windows,
                 ),
             ],
+            interfaces: vec![],
         };
         let range = PortRange {
             start: 3000,
